@@ -1,0 +1,15 @@
+schema_version: 1
+name: my-notifier
+version: 0.1.0
+description: Hello-world notifier plugin for jind-ai (change this after rename.sh)
+license: MIT
+homepage: https://github.com/OWNER/REPO
+jin: ">=0.7.0"
+install:
+  source:
+    build:
+      - go build -o bin/notifier ./cmd/notifier
+    entrypoint: ./bin/notifier
+on:
+  - status_changed
+timeout: 30s
