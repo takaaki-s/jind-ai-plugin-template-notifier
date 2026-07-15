@@ -96,3 +96,21 @@ jin plugin install --link .  # symlink install; rebuild = new behavior
    ```bash
    jin plugin ls-remote | grep <your-plugin-name>
    ```
+
+## Usage
+
+### User keybinding (optional)
+
+Users of your plugin can bind a shortcut key by adding to their jin config:
+
+```yaml
+# ~/.config/jind-ai/config.yaml
+keybindings:
+  plugins:
+    <your-plugin-name>:  # match the `name:` field in jind-ai-plugin.yaml
+      keys: ["M-n"]      # any tmux key notation
+```
+
+The binding lives in the outer tmux started by `jin ui`, so it fires from
+both the TUI pane and the agent display pane. See jin's README for the
+config schema and constraints.
