@@ -39,7 +39,7 @@ tail jin's plugin log to confirm.
 
 | File | What to change |
 |------|----------------|
-| `jind-ai-plugin.yaml` | `description`, `homepage`, `on` matchers, `timeout`, `popup` (if you show one) |
+| `jind-ai-plugin.yaml` | `description`, `homepage`, `actions[].on` matchers, `actions[].popup` (if you show one), `timeout` (if the default 30s is not enough) |
 | `cmd/notifier/main.go` | Replace the hello-world stderr echo with the actual notification |
 | `LICENSE` | Fill in `YEAR` and `YOUR-NAME` (or pick a different license) |
 | `README.md` | Rewrite this file to describe your plugin |
@@ -50,15 +50,27 @@ Do **not** re-add the module or plugin-name placeholders — `rename.sh` is one-
 
 `jind-ai-plugin.yaml` is the single source of truth for both runtime (jin loads it to
 decide when to run your plugin) and the registry crawler (which reads the same file to
-list your plugin). Key fields:
+list your plugin). The template ships `schema_version: 2` — the multi-action shape —
+so runtime fields (`entrypoint`, `on`, `popup`) live under each `actions[]` entry
+rather than at the top level. Key fields:
 
+- `schema_version` — `2`. v1 manifests are still accepted and normalised at parse
+  time, but new plugins should be written as v2.
 - `name` — must match `^[a-z][a-z0-9-]{1,63}$`. Registry-wide unique.
 - `version` — strict semver (`0.1.0`, not `v0.1.0`).
-- `jin` — semver constraint against jin's own version (e.g. `">=0.7.0"`).
-- `install.source.build` — ordered commands that produce `install.source.entrypoint`.
-- `on` — event matchers (e.g. `status_changed`, `status_changed:permission`).
+- `jin` — semver constraint against jin's own version (e.g. `">=0.8.0"`).
+  `schema_version: 2` requires jin 0.8.0 or newer.
+- `install.source.build` — ordered commands that produce each `actions[].entrypoint`.
+- `actions[].id` — must match `^[a-z][a-z0-9-]{0,31}$`; unique within the plugin.
+  `actions[0]` is the implicit default action.
+- `actions[].entrypoint` — path (relative to the plugin dir) executed for this action.
+- `actions[].on` — event matchers (e.g. `status_changed`, `status_changed:permission`).
+  Omit or leave empty for an action-only endpoint (invoked via `jin plugin run`).
+- `actions[].label` — human-readable label shown in the palette and help popup.
+- `actions[].popup` — optional preferred `width` / `height` (percent of terminal).
+- `actions[].listener` — set `true` to hide the action from the palette/help popup
+  while still firing on `on:` events. Requires a non-empty `on:`.
 - `timeout` — max wall clock per invocation (default 30s).
-- `popup` — optional preferred width/height (percent of terminal) for a plugin popup.
 
 See [jind-ai's plugin docs](https://github.com/takaaki-s/jind-ai/blob/main/docs/plugin-registry.md)
 for the full schema and validation rules.
@@ -70,7 +82,8 @@ and env vars. The main ones:
 
 | Var | Meaning |
 |-----|---------|
-| `JIN_EVENT` | Event name (e.g. `status_changed`) |
+| `JIN_EVENT` | Event name (`status_changed` or `action`) |
+| `JIN_ACTION_ID` | ID of the manifest action that fired (`default` for the template's single-action shape) |
 | `JIN_SESSION_ID` | jin session UUID |
 | `JIN_STATUS` / `JIN_PREV_STATUS` | New / previous session status |
 | `JIN_AGENT_KIND` | Agent adapter (e.g. `claude`) |
